@@ -1,0 +1,15 @@
+{
+  "name": "noking-server",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "NoKing backend server & web interface (agreements, FSM, commit-reveal jury, Bayesian reputation, quadratic DAO, mcp-rooms bridge)",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "test": "node --test server/tests/*.test.mjs"
+  }
+}

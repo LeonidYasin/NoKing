@@ -1,0 +1,7 @@
+.git
+android
+node_modules
+data
+*.apk
+*.docx
+verification

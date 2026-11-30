@@ -1,0 +1,14 @@
+node_modules/
+/data/
+.env
+*.db
+*.db-wal
+*.db-shm
+*.apk
+.DS_Store
+/verification/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/app/build/
+android/build/

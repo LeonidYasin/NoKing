@@ -1,0 +1,36 @@
+services:
+  noking:
+    container_name: noking_app
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: noking:production
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${NOK_PORT:-3001}:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - HOST=0.0.0.0
+      - DATABASE_PATH=/app/data/noking.db
+      - MCP_ROOMS_URL=${MCP_ROOMS_URL:-https://leonid-mcp.duckdns.org}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-*}
+      - JURY_PANEL_SIZE=${JURY_PANEL_SIZE:-5}
+    volumes:
+      - ./data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3001/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

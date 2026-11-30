@@ -203,7 +203,18 @@ text
 
 ---
 
+## Связка с внешним слоем поиска и переговоров (`mcp-rooms`)
+
+В текущей базовой архитектуре экосистемы разделены два контура:
+- **`mcp-rooms`** — координационный слой поиска («Ищу ↔ Предлагаю»), векторного матчинга и защищённых переговоров людей/ИИ-агентов до получения согласованного черновика (`Draft Agreement`). Платёжные гарантии и эскроу в `mcp-rooms` не реализуются.
+- **`NoKing`** — протокол гарантированного исполнения обмена (`Exchange.sol`, `Escrow.sol`, `Arbitration.sol`, `Rating.sol`, `DAO.sol`). Принимает либо `Draft Agreement` из `mcp-rooms`, либо соглашения, заключённые напрямую между участниками без `mcp-rooms`.
+
+---
+
 ## Потоки данных
+
+### Поиск и согласование (опционально, через `mcp-rooms`)
+`mcp-rooms` (`Offer ↔ Want` → matching → private Room) → `Draft Agreement` → передача параметров в `NoKing` (`createAgreement`)
 
 ### Создание соглашения
 User → Frontend → WalletConnect (подпись) → Exchange.sol (createAgreement) → The Graph (индексация)

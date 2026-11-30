@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NoKing — протокол честного обмена</title>
+    <title>NoKing — честные сделки без посредников</title>
     <link rel="stylesheet" href="css/styles.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 </head>
 <body>
+    <div id="toastBanner" class="toast-banner" style="display:none;"></div>
 
     <!-- Шапка -->
     <header class="header">
@@ -18,128 +19,194 @@
                 <div class="logo">
                     <span class="logo__icon">⚡</span>
                     <span class="logo__text">NoKing</span>
+                    <span id="serverHealthPill" class="status-pill">Подключение...</span>
                 </div>
                 <div class="header__actions">
+                    <button id="openHelpBtn" class="btn btn--secondary btn--sm" type="button">? Помощник</button>
                     <div id="walletInfo" class="wallet-info">
-                        <span id="walletStatus" class="wallet-status">Не подключён</span>
-                        <button id="connectWalletBtn" class="btn btn--primary">Подключить кошелёк</button>
+                        <span id="walletStatus" class="wallet-status">Гость</span>
+                        <button id="connectWalletBtn" class="btn btn--primary btn--sm" type="button">Войти в 1 клик</button>
                     </div>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Основной контент -->
     <main class="main">
         <div class="container">
 
-            <!-- Онбординг (показывается, если кошелёк не подключён) -->
+            <!-- Мастер первого входа для «человека с улицы» -->
             <section id="onboarding" class="onboarding">
                 <div class="onboarding__content">
-                    <h1 class="onboarding__title">Добро пожаловать в NoKing</h1>
-                    <p class="onboarding__subtitle">Децентрализованный протокол честного обмена ценностями</p>
+                    <h1 class="onboarding__title">Сделка без посредников и без 20% комиссий</h1>
+                    <p class="onboarding__subtitle">Фиксируйте условия, храните фото-доказательства и зовите независимое жюри только при споре</p>
                     <div class="onboarding__steps">
                         <div class="step">
                             <span class="step__number">1</span>
-                            <span class="step__text">Подключите кошелёк</span>
+                            <span class="step__text">Нажмите «Начать» — ключи создадутся сами</span>
                         </div>
                         <div class="step">
                             <span class="step__number">2</span>
-                            <span class="step__text">Создайте профиль</span>
+                            <span class="step__text">Оформите условия за 4 простых шага или по коду партнёра</span>
                         </div>
                         <div class="step">
                             <span class="step__number">3</span>
-                            <span class="step__text">Примите Кодекс чести</span>
+                            <span class="step__text">При споре голосует случайное закрытое жюри судей</span>
                         </div>
                     </div>
-                    <button id="startBtn" class="btn btn--large btn--primary">Начать</button>
+                    <div class="onboarding__join-row">
+                        <input id="onboardingNameInput" type="text" placeholder="Ваше имя или ник (например, Анна К.)" />
+                        <button id="startBtn" class="btn btn--large btn--primary" type="button">Начать бесплатно</button>
+                    </div>
+                    <p id="poolCeilingHint" class="onboarding__hint"></p>
                 </div>
             </section>
 
-            <!-- Дашборд (показывается после подключения) -->
+            <!-- Рабочий дашборд -->
             <section id="dashboard" class="dashboard" style="display:none;">
                 <div class="dashboard__header">
                     <div class="dashboard__greeting">
-                        <h2 id="userGreeting">Здравствуйте, <span id="userName">Участник</span></h2>
+                        <h2 id="userGreeting">Привет, <span id="userName">Участник</span></h2>
                         <span id="userRating" class="rating-badge">⭐ 0.0</span>
                     </div>
-                    <button id="createAgreementBtn" class="btn btn--primary">➕ Создать соглашение</button>
-                </div>
-
-                <!-- Активные соглашения -->
-                <div class="section">
-                    <h3 class="section__title">📋 Активные соглашения</h3>
-                    <div id="activeAgreements" class="agreements-list">
-                        <p class="empty-state">Нет активных соглашений</p>
+                    <div class="dashboard__controls">
+                        <input id="joinCodeInput" class="code-input" type="text" placeholder="Код сделки (напр. ABC-123)" />
+                        <button id="joinByCodeBtn" class="btn btn--secondary btn--sm" type="button">Войти по коду</button>
+                        <button id="createAgreementBtn" class="btn btn--primary" type="button">+ Новая сделка (4 шага)</button>
                     </div>
                 </div>
 
-                <!-- Быстрый поиск -->
-                <div class="section">
-                    <h3 class="section__title">🔍 Найти обмен</h3>
-                    <div class="search-box">
-                        <input type="text" id="searchInput" placeholder="Что ищете? Товар, услуга, аренда..." />
-                        <button id="searchBtn" class="btn btn--secondary">Поиск</button>
-                    </div>
-                    <div id="searchResults" class="agreements-list"></div>
+                <!-- 3 чистые вкладки -->
+                <div class="tabs-bar">
+                    <button class="tab-btn tab-btn--active" data-tab-btn="deals" type="button">Мои сделки</button>
+                    <button class="tab-btn" data-tab-btn="feed" type="button">Лента (mcp-rooms)</button>
+                    <button class="tab-btn" data-tab-btn="community" type="button">Суд и сообщество</button>
                 </div>
 
-                <!-- DAO -->
-                <div class="section">
-                    <h3 class="section__title">⚖️ Активные голосования DAO</h3>
-                    <div id="daoVotes" class="dao-list">
-                        <p class="empty-state">Нет активных голосований</p>
+                <div data-tab-pane="deals" class="section">
+                    <div id="activeAgreements" class="agreements-list"></div>
+                </div>
+
+                <div data-tab-pane="feed" class="section" style="display:none;">
+                    <div class="feed-head">
+                        <p>Слой 1 (<code>mcp-rooms</code>): живые объявления. Нашли пару — переносите условия в сделку NoKing в один клик.</p>
+                        <button id="refreshMcpFeedBtn" class="btn btn--secondary btn--sm" type="button">Обновить ленту</button>
                     </div>
+                    <div id="mcpFeedList" class="agreements-list"></div>
+                </div>
+
+                <div data-tab-pane="community" class="section" style="display:none;">
+                    <h3 class="section__title">⚖️ Открытые споры (закрытое голосование Commit-Reveal)</h3>
+                    <div id="openDisputesList" class="agreements-list"></div>
+                    <h3 class="section__title" style="margin-top:24px;">🗳️ Квадратичное голосование сообщества</h3>
+                    <p id="qvBudgetBadge" class="onboarding__hint"></p>
+                    <div id="daoVotes" class="dao-list"></div>
                 </div>
             </section>
 
-            <!-- Модалка создания соглашения -->
+            <!-- Пошаговый Мастер создания сделки (4 шага) -->
             <div id="agreementModal" class="modal" style="display:none;">
                 <div class="modal__overlay"></div>
                 <div class="modal__content">
-                    <button class="modal__close" id="closeModalBtn">✕</button>
-                    <h2>Создание соглашения</h2>
+                    <button class="modal__close" id="closeModalBtn" type="button">✕</button>
+                    <h2>Новая сделка • <span id="wizardStepLabel">Шаг 1 из 4</span></h2>
                     <form id="agreementForm">
-                        <div class="form-group">
-                            <label>Тип обмена</label>
-                            <select id="exchangeType" required>
-                                <option value="goods">Товар</option>
-                                <option value="service">Услуга</option>
-                                <option value="rental">Аренда</option>
-                                <option value="subscription">Подписка</option>
-                                <option value="barter">Бартер</option>
-                                <option value="other">Другое</option>
-                            </select>
+                        <input type="hidden" id="mcpListingIdField" />
+
+                        <div data-wizard-step="1">
+                            <div class="form-group">
+                                <label>1. Что вы обмениваете?</label>
+                                <select id="exchangeType" required>
+                                    <option value="GOODS">Товар (покупка / продажа)</option>
+                                    <option value="SERVICE">Услуга / работа</option>
+                                    <option value="RENTAL">Аренда техники или жилья</option>
+                                    <option value="BARTER">Соседский бартер без денег</option>
+                                    <option value="SUBSCRIPTION">Доступ / подписка</option>
+                                    <option value="OTHER">Другое</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Что отдаёте или делаете вы?</label>
+                                <input type="text" id="valueA" placeholder="Например: Ноутбук ThinkPad X1 или ремонт розетки" required />
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>Что вы отдаёте?</label>
-                            <input type="text" id="valueA" placeholder="Например: Ремонт iPhone" required />
+
+                        <div data-wizard-step="2" style="display:none;">
+                            <div class="form-group">
+                                <label>2. Что получаете взамен?</label>
+                                <input type="text" id="valueB" placeholder="Например: 15000 ₽ или помощь с электрикой" required />
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Сумма (если не бартер)</label>
+                                    <input type="number" id="amountB" value="0" min="0" step="0.01" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Валюта</label>
+                                    <select id="currencySelect">
+                                        <option value="RUB">₽ Рубли</option>
+                                        <option value="USDC">USDC</option>
+                                        <option value="BARTER">Бартер (0)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Срок выполнения (дней)</label>
+                                <input type="number" id="deadline" value="7" min="1" max="365" required />
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>Что вы получаете взамен?</label>
-                            <input type="text" id="valueB" placeholder="Например: 50 USDC" required />
+
+                        <div data-wizard-step="3" style="display:none;">
+                            <div class="form-group">
+                                <label>3. Подробные условия и критерии приёмки</label>
+                                <textarea id="description" placeholder="Что проверяем при получении, куда доставлять, фото до отправки..." rows="4"></textarea>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>Сумма (USDC) — если обмен за деньги</label>
-                            <input type="number" id="amountB" placeholder="0" value="0" step="0.01" />
+
+                        <div data-wizard-step="4" style="display:none;">
+                            <div class="form-group">
+                                <label>4. Проверьте резюме перед отправкой</label>
+                                <div id="wizardSummaryBox" class="wizard-summary"></div>
+                            </div>
+                            <button type="submit" class="btn btn--primary btn--large" style="width:100%;">Создать сделку и получить код</button>
                         </div>
-                        <div class="form-group">
-                            <label>Срок исполнения (дни)</label>
-                            <input type="number" id="deadline" placeholder="7" value="7" min="1" required />
+
+                        <div class="wizard-nav">
+                            <button id="wizardPrevBtn" class="btn btn--secondary btn--sm" type="button">← Назад</button>
+                            <button id="wizardNextBtn" class="btn btn--primary btn--sm" type="button">Дальше →</button>
                         </div>
-                        <div class="form-group">
-                            <label>Описание / условия</label>
-                            <textarea id="description" placeholder="Опишите условия обмена..." rows="3"></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label>
-                                <input type="checkbox" id="acceptHonor" required />
-                                Я принимаю <a href="#" onclick="alert('Кодекс чести: честность, уважение, ответственность, прозрачность')">Кодекс чести</a>
-                            </label>
-                        </div>
-                        <button type="submit" class="btn btn--primary btn--large">Создать соглашение</button>
                     </form>
-                    <p class="modal__note">💡 Комиссия протокола: 0.5%</p>
+                </div>
+            </div>
+
+            <!-- Комната сделки + загрузка фото-доказательств -->
+            <div id="dealDrawerModal" class="modal" style="display:none;">
+                <div class="modal__overlay"></div>
+                <div class="modal__content">
+                    <button class="modal__close" id="closeDrawerBtn" type="button">✕</button>
+                    <h3 id="drawerTitle">Сделка</h3>
+                    <p id="drawerMeta" class="onboarding__hint"></p>
+                    <div id="drawerEvents" class="drawer-events"></div>
+                    <div class="drawer-compose">
+                        <input id="drawerMsgInput" type="text" placeholder="Сообщение или комментарий к доказательству..." />
+                        <input id="drawerFileInput" type="file" accept="image/png,image/jpeg,image/webp" />
+                        <button id="drawerSendMsgBtn" class="btn btn--primary btn--sm" type="button">Отправить</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Помощник (?) -->
+            <div id="helpModal" class="modal" style="display:none;">
+                <div class="modal__overlay"></div>
+                <div class="modal__content">
+                    <button class="modal__close" id="closeHelpBtn" type="button">✕</button>
+                    <h2>Как устроен NoKing простыми словами</h2>
+                    <ul class="help-list">
+                        <li><b>1. Поиск и торг (`mcp-rooms`):</b> ищите партнёра и договаривайтесь об условиях до сделки.</li>
+                        <li><b>2. Код сделки:</b> создав сделку, передайте 6-значный код (например, <code>ABC-123</code>) второму человеку.</li>
+                        <li><b>3. Фото-доказательства:</b> внутри комнаты прикладывайте фото до отправки и при получении.</li>
+                        <li><b>4. Честная граница сейчас:</b> этот сервер хранит подписанные шаги, историю, рейтинги и голосование жюри; сами деньги стороны передают напрямую до подключения смарт-контрактов эскроу в L2-сети.</li>
+                    </ul>
                 </div>
             </div>
 
@@ -147,176 +214,36 @@
             <section class="section explainer">
                 <h2 class="explainer__title">Как это устроено простыми словами — и где границы «демократии без короля»</h2>
                 <p class="explainer__lead">
-                    Представьте, что вы покупаете ноутбук с рук у незнакомого человека из другого города. Вы боитесь перевести деньги первым (<em>«вдруг пришлют кирпич?»</em>), а продавец боится отправлять посылку без предоплаты (<em>«вдруг заберёт и исчезнет?»</em>). В обычной жизни нас мирит <strong>«король»</strong> — банк, Авито или Ozon.
+                    Представьте, что вы покупаете ноутбук с рук у незнакомого человека из другого города. В обычной жизни нас мирит <strong>«король»</strong> — банк, Авито или Ozon. <strong>NoKing («Без короля»)</strong> заменяет начальника открытыми правилами программы и случайным жюри с финансовой ответственностью.
                 </p>
-                <p class="explainer__lead">
-                    <strong>NoKing («Без короля»)</strong> — попытка заменить начальника открытыми правилами программы, чтобы никто не мог заблокировать ваши деньги по прихоти.
-                </p>
-
-                <h3 class="explainer__subtitle">Как это работает вместо начальника</h3>
-                <ol class="explainer__steps">
-                    <li><strong>Случайное жюри присяжных.</strong> Программа случайным образом выбирает 5–9 обычных арбитров из тех, кто заранее внёс крупный денежный залог.</li>
-                    <li><strong>Честность выгодна, ложь бьёт по карману.</strong> Арбитры смотрят фото и переписку и голосуют. Совпал с большинством — получаешь награду; пошёл против всех или не пришёл — теряешь часть залога.</li>
-                    <li><strong>Апелляция в другом месте.</strong> Проигравший может оспорить решение: тогда собирается большой суд (17–29 человек) уже <strong>из другого, более крупного родительского пула</strong>, чтобы нельзя было дважды подкупить одних и тех же знакомых.</li>
-                    <li><strong>Защита от «слишком дорогих» сделок.</strong> Если вы пытаетесь купить яхту за миллион, а у судей в залоге всего десять тысяч — программа просто не примет сделку, чтобы жюри не было выгодно покупать с потрохами.</li>
-                </ol>
-
-                <h3 class="explainer__subtitle">Почему «демократия без короля» всё равно спотыкается</h3>
                 <div class="explainer-grid">
                     <article class="explainer-card">
                         <span class="explainer-card__num" aria-hidden="true">01</span>
-                        <h4 class="explainer-card__title">Прозрачная урна</h4>
-                        <p class="explainer-card__text">
-                            В публичном блокчейне всё видно: мошенник может обещать премию умным контрактом тому, кто докажет голос за него. Против такой <strong>доказуемой взятки</strong> залоги не спасают — при бюджете она ломает <strong>100% споров</strong>. Нужна «закрытая урна» (криптография тайного голосования).
-                        </p>
+                        <h4 class="explainer-card__title">Закрытая урна жюри</h4>
+                        <p class="explainer-card__text">Голоса присяжных сперва запечатываются хешем (Commit-Reveal), чтобы нельзя было сговориться или доказать голос скупщику.</p>
                     </article>
                     <article class="explainer-card">
                         <span class="explainer-card__num" aria-hidden="true">02</span>
-                        <h4 class="explainer-card__title">Потолок денег в кассе</h4>
-                        <p class="explainer-card__text">
-                            Суд не надёжнее суммы подкупа жюри: при залоге судьи <code>$1&nbsp;000</code> потолок честной сделки — до <strong>$8&nbsp;750</strong> (в бедном пуле — <strong>$1&nbsp;100–$2&nbsp;500</strong>). При нехватке свободных арбитров новичкам приходится отказывать на входе (до <strong>~18%</strong> сделок).
-                        </p>
-                    </article>
-                    <article class="explainer-card">
-                        <span class="explainer-card__num" aria-hidden="true">03</span>
-                        <h4 class="explainer-card__title">Мелкие лазейки</h4>
-                        <p class="explainer-card__text">
-                            Пока создание сделки бесплатно, тролль может занять всех свободных судей фиктивными заявками примерно за <strong>~$3 в день</strong> в модели. А если «главный» родительский пул тоже захвачен жуликами, апелляция туда не спасёт.
-                        </p>
-                    </article>
-                </div>
-
-                <h3 class="explainer__subtitle">Вывод: нужен ли «добрый диктатор»?</h3>
-                <div class="explainer-compare">
-                    <article class="explainer-card explainer-card--compare">
-                        <h4 class="explainer-card__title">«Добрый царь» (банк / площадка)</h4>
-                        <p class="explainer-card__text">
-                            Удобен: не морозит залоги присяжных, проводит сделки на миллионы и не боится автоматических блокчейн-взяток.
-                        </p>
-                        <ul class="explainer-card__list">
-                            <li><strong>Фатальная слабость:</strong> он добрый только пока ему это выгодно. Сменился владелец, пришли регуляторы или закрыли аккаунт — вы бесправны.</li>
-                        </ul>
-                    </article>
-                    <article class="explainer-card explainer-card--compare explainer-card--accent">
-                        <h4 class="explainer-card__title">«Демократия без царя»</h4>
-                        <p class="explainer-card__text">
-                            Убирает хозяина, но не работает как магия «из коробки». Она держится только как <strong>жёстко ограниченная система</strong>:
-                        </p>
-                        <ol class="explainer-card__list">
-                            <li>Только для не слишком крупных сделок (ниже цены подкупа жюри).</li>
-                            <li>Только с настоящей тайной голосования (шифрованием).</li>
-                            <li>Без гарантии от любого форс-мажора при массовой неявке или сговоре крупного пула.</li>
-                        </ol>
-                    </article>
-                </div>
-
-                <p class="explainer__verdict">
-                    <strong>Если совсем коротко:</strong> волшебного суда без короля «на всё сразу» не существует. Но для обычных средних покупок его реально построить — если честно признавать границы, прятать голоса шифрованием и не судить миллионные контракты жюри с маленьким залогом.
-                </p>
-
-                <details class="explainer-details">
-                    <summary class="explainer-details__summary">Честный статус проекта на сегодня</summary>
-                    <p class="explainer-details__body">
-                        Выше приведены результаты математической проверки правил и компьютерных симуляций (включая исследования в ветках спецификаций на <a href="https://github.com/LeonidYasin/NoKing" target="_blank" rel="noopener noreferrer">GitHub</a>). Рабочего сервиса в реальной сети и пилота с живыми участниками пока не запускалось — интерактивная форма выше работает как прототип (демо).
-                    </p>
-                </details>
-            </section>
-
-            <!-- Общая политэкономия и теория игр -->
-            <section class="section explainer">
-                <h2 class="explainer__title">А что насчёт демократии вообще? Что говорят наука и теория игр</h2>
-                <p class="explainer__lead">
-                    Если перейти от отдельных сделок к устройству целого государства или сообщества, современная политэкономия и теория игр приходят к трезвому выводу: <strong>единого «идеального» строя или «идеальной» формулы голосования не существует</strong> — есть лишь разные компромиссы между рисками.
-                </p>
-
-                <h3 class="explainer__subtitle">Почему не существует «волшебной урны» и «доброго царя»</h3>
-                <div class="explainer-grid">
-                    <article class="explainer-card">
-                        <span class="explainer-card__num" aria-hidden="true">01</span>
-                        <h4 class="explainer-card__title">Предел математики голосования</h4>
-                        <p class="explainer-card__text">
-                            <strong>Кеннет Эрроу (1951)</strong> и теорема <strong>Гиббарда–Саттертуэйта (1973–1975)</strong> доказали: при трёх и более вариантах выбора любая недиктаторская система либо нарушает базовую логику предпочтений, либо толкает избирателей врать ради «меньшего зла».
-                        </p>
-                    </article>
-                    <article class="explainer-card">
-                        <span class="explainer-card__num" aria-hidden="true">02</span>
-                        <h4 class="explainer-card__title">Кому платит «король»</h4>
-                        <p class="explainer-card__text">
-                            По <strong>теории селектората (Буэно де Мескита)</strong> и работам <strong>Аджемоглу и Робинсона</strong>, при узком круге власти проще раздавать привилегии приближённым, а при широкой коалиции выгоднее строить общие блага — но платой становится более медленное согласование.
-                        </p>
-                    </article>
-                    <article class="explainer-card">
-                        <span class="explainer-card__num" aria-hidden="true">03</span>
-                        <h4 class="explainer-card__title">Выборщики, тесты и жюри</h4>
-                        <p class="explainer-card__text">
-                            Непрямые выборы (<strong>Мэдисон</strong>) и тесты на грамотность (<strong>Бреннан</strong>) спотыкаются о партийный захват и цензуру, а <strong>теорема Кондорсе</strong> работает только без «рационального невежества». <strong>Элен Ландемор</strong> показывает силу разнообразных совещательных групп.
-                        </p>
-                    </article>
-                </div>
-
-                <h3 class="explainer__subtitle">Из чего собирают устойчивое сообщество на практике (на пальцах)</h3>
-                <p class="explainer__lead">
-                    Вместо выбора «один диктатор против толпы раз в 4 года» современные исследователи соединяют разные механизмы так, чтобы ни одна поломка не рушила всё целиком:
-                </p>
-                <div class="explainer-compare">
-                    <article class="explainer-card">
-                        <span class="explainer-card__num" aria-hidden="true">A</span>
-                        <h4 class="explainer-card__title">Жребий для сложных тем (OECD)</h4>
-                        <p class="explainer-card__text">
-                            Вместо партийного шоу случайная выборка обычных жителей (сортиция) неделю изучает проблему вместе с экспертами и готовит честные варианты решений без гонки за переизбранием.
-                        </p>
-                    </article>
-                    <article class="explainer-card">
-                        <span class="explainer-card__num" aria-hidden="true">B</span>
-                        <h4 class="explainer-card__title">Квадратичное голосование (Уэйл и Познер)</h4>
-                        <p class="explainer-card__text">
-                            Голоса считают не «да/нет», а по растущей цене (1 голос = 1 кредит, 2 = 4, 3 = 9): так учитывается, <em>насколько сильно</em> вопрос важен людям, но богатые не могут дёшево скупить всё решение.
-                        </p>
-                    </article>
-                    <article class="explainer-card">
-                        <span class="explainer-card__num" aria-hidden="true">C</span>
-                        <h4 class="explainer-card__title">Отзывное делегирование (Liquid)</h4>
-                        <p class="explainer-card__text">
-                            Голосуете сами там, где понимаете тему, а в остальных вопросах передаёте голос доверенному специалисту — с правом забрать мандат в любую секунду.
-                        </p>
+                        <h4 class="explainer-card__title">Потолок защиты 87.5%</h4>
+                        <p class="explainer-card__text">Система не принимает сделку дороже стоимости подкупа судейского пула — крупные суммы дробятся на этапы.</p>
                     </article>
                     <article class="explainer-card explainer-card--accent">
-                        <span class="explainer-card__num" aria-hidden="true">D</span>
-                        <h4 class="explainer-card__title">Многоуровневость и тайна (Остром + криптография)</h4>
-                        <p class="explainer-card__text">
-                            <strong>Элинор Остром (Нобель 2009)</strong> показала силу нескольких автономных уровней правил (двор, район, город). А криптографическая тайна бюллетеня закрывает лазейку открытого подкупа.
-                        </p>
+                        <span class="explainer-card__num" aria-hidden="true">03</span>
+                        <h4 class="explainer-card__title">Честный статус сейчас</h4>
+                        <p class="explainer-card__text">Веб и Android-приложение работают на живом координационном сервере NoKing + <code>mcp-rooms</code>; ончейн-эскроу на L2-контрактах подключается следующим слоем.</p>
                     </article>
                 </div>
-
-                <h3 class="explainer__subtitle">Как это выглядит в жизни — на примере большого дома (5 предохранителей)</h3>
-                <ol class="explainer__steps">
-                    <li><strong>Жребий вместо пиара (сортиция OECD).</strong> Для спорного вопроса (ремонт двора, бюджет района) жребий собирает 30–100 обычных жителей — учителей, инженеров, пенсионеров. Они неделю разбираются с экспертами и готовят 2–3 честных варианта без гонки за переизбранием.</li>
-                    <li><strong>100 кредитов вместо диктата «51% равнодушных» (Уэйл и Познер).</strong> При простом голосовании равнодушное большинство легко давит тех, кому тема критична. Если выдать по 100 баллов на год, где 1 голос стоит <strong>1</strong> балл, 2 голоса — <strong>4</strong>, 3 — <strong>9</strong>, а 5 — <strong>25</strong>, учитывается сила интереса, но богатый не скупает решение за бесценок.</li>
-                    <li><strong>Сосед-инженер с кнопкой «отозвать завтра» (жидкая демократия).</strong> Вы голосуете сами в темах, где разбираетесь, а по ремонту труб передаёте голос доверенному специалисту — и можете забрать мандат в два клика уже завтра, не дожидаясь выборов через 5 лет.</li>
-                    <li><strong>Закрытая урна без «чека для скупщика» (тайна голосования).</strong> Система проверяет, что голос честный и учтён, но у голосующего нет доказательства, которое можно показать взяткодателю в обмен на премию.</li>
-                    <li><strong>Власть по этажам и независимый суд (полицентричность Остром).</strong> Лампочки в подъезде решает подъезд, двор — дом, транспорт — город, а спор жильцов с управляющим разбирает независимое жюри с залогами и правом апелляции в другой, более широкий пул.</li>
-                </ol>
-
-                <p class="explainer__verdict">
-                    <strong>Главная мысль одной строкой:</strong> научный подход не верит в «идеальных начальников» — он конструирует правила так, чтобы обычным, несовершенным людям было невыгодно жульничать, а ошибка одного узла или «испортившегося» лидера не могла разрушить всё сообщество целиком.
-                </p>
             </section>
-
         </div>
     </main>
 
-    <!-- Подвал -->
     <footer class="footer">
         <div class="container">
-            <p class="footer__text">NoKing — открытый протокол честного обмена. <a href="#" onclick="alert('Репозиторий: github.com/noking')">GitHub</a></p>
+            <p class="footer__text">NoKing — открытый протокол честного обмена. <a href="https://github.com/LeonidYasin/NoKing" target="_blank" rel="noopener noreferrer">GitHub</a></p>
         </div>
     </footer>
 
-    <script src="js/web3.js"></script>
-    <script src="js/agreement.js"></script>
-    <script src="js/ui.js"></script>
+    <script src="js/api.js"></script>
     <script src="js/app.js"></script>
-
 </body>
 </html>

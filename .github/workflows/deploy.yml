@@ -1,0 +1,79 @@
+name: Deploy NoKing Server & Web to VPS
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'server/**'
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - 'package.json'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy NoKing to VPS (:3001)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH (same VPS alongside mcp-rooms)
+        uses: appleboy/ssh-action@v1.0.0
+        env:
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          passphrase: ${{ secrets.VPS_PASSPHRASE }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: VPS_PASSWORD
+          script: |
+            set -e
+            export PATH=$PATH:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+            DEPLOY_DIR="/opt/noking"
+            if [ ! -w "/opt" ] && [ ! -d "$DEPLOY_DIR" ]; then
+              DEPLOY_DIR="$HOME/noking"
+            fi
+            echo "DEPLOY_DIR: $DEPLOY_DIR"
+
+            mkdir -p "$DEPLOY_DIR"
+            cd "$DEPLOY_DIR"
+
+            if [ ! -d ".git" ]; then
+              git clone https://github.com/LeonidYasin/NoKing.git .
+            else
+              git fetch origin main
+              git reset --hard origin/main
+            fi
+
+            if [ ! -f ".env" ]; then
+              cp .env.example .env
+            fi
+
+            mkdir -p ./data/evidence
+            chmod -R 777 ./data 2>/dev/null || true
+
+            docker compose up -d --build
+
+            echo "⏳ Waiting for NoKing container health..."
+            for i in $(seq 1 12); do
+              if curl -sSf http://127.0.0.1:3001/api/health >/dev/null 2>&1; then
+                echo "✅ NoKing healthy on http://127.0.0.1:3001/api/health"
+                curl -sS http://127.0.0.1:3001/api/health
+                echo ""
+                exit 0
+              fi
+              sleep 5
+            done
+
+            echo "❌ NoKing health check failed"
+            docker compose logs --tail=50
+            exit 1
