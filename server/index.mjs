@@ -1,6 +1,6 @@
 import { createNoKingServer } from './app.mjs';
 
-const port = parseInt(process.env.PORT || '3001', 10);
+const port = parseInt(process.env.PORT || '3005', 10);
 const host = process.env.HOST || '0.0.0.0';
 
 const { server, close } = createNoKingServer({

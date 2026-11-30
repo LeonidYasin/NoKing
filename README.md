@@ -220,7 +220,7 @@
 
 ```bash
 cp .env.example .env
-npm start          # http://localhost:3001
+npm start          # http://localhost:3005
 npm test           # интеграционные тесты API
 ```
 

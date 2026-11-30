@@ -38,7 +38,7 @@ class NoKingApiClient(
     private var baseUrl: String = DEFAULT_SERVER_URL,
 ) {
     companion object {
-        const val DEFAULT_SERVER_URL = "https://noking-app.duckdns.org"
+        const val DEFAULT_SERVER_URL = "https://noking.duckdns.org"
         private const val TIMEOUT_MS = 12_000
     }
 

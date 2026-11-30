@@ -504,7 +504,7 @@ fun NoKingApp(repo: NoKingRepository) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        "По умолчанию используется https://noking-app.duckdns.org и https://leonid-mcp.duckdns.org.",
+                        "По умолчанию используется https://noking.duckdns.org и https://leonid-mcp.duckdns.org.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MutedBlue,
                     )

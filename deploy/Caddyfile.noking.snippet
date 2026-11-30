@@ -1,7 +1,7 @@
 # Добавьте этот блок в Caddyfile на VPS после привязки вашего DuckDNS-домена к IP VPS.
-# Замените noking-app.duckdns.org на ваш домен.
+# Замените noking.duckdns.org на ваш домен при необходимости.
 
-noking-app.duckdns.org {
+noking.duckdns.org {
 	encode zstd gzip
 
 	header {
@@ -13,12 +13,12 @@ noking-app.duckdns.org {
 
 	@sse path /api/events/stream
 	handle @sse {
-		reverse_proxy 127.0.0.1:3001 {
+		reverse_proxy 127.0.0.1:3005 {
 			flush_interval -1
 		}
 	}
 
 	handle {
-		reverse_proxy 127.0.0.1:3001
+		reverse_proxy 127.0.0.1:3005
 	}
 }

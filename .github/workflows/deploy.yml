@@ -16,7 +16,7 @@ on:
 
 jobs:
   deploy:
-    name: Deploy NoKing to VPS (:3001)
+    name: Deploy NoKing to VPS (:3005)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -65,9 +65,9 @@ jobs:
 
             echo "⏳ Waiting for NoKing container health..."
             for i in $(seq 1 12); do
-              if curl -sSf http://127.0.0.1:3001/api/health >/dev/null 2>&1; then
-                echo "✅ NoKing healthy on http://127.0.0.1:3001/api/health"
-                curl -sS http://127.0.0.1:3001/api/health
+              if curl -sSf http://127.0.0.1:3005/api/health >/dev/null 2>&1; then
+                echo "✅ NoKing healthy on http://127.0.0.1:3005/api/health"
+                curl -sS http://127.0.0.1:3005/api/health
                 echo ""
                 exit 0
               fi
