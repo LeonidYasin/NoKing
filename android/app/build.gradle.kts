@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val withUiTests = project.findProperty("withUiTests")?.toString()?.toBoolean() == true
+
 android {
     namespace = "com.noking.app"
     compileSdk = 35
@@ -37,6 +39,14 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    sourceSets {
+        getByName("androidTest") {
+            if (!withUiTests) {
+                java.setSrcDirs(emptyList<String>())
+            }
+        }
     }
 
     buildFeatures {
@@ -77,4 +87,11 @@ dependencies {
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling)
+    if (withUiTests) {
+        androidTestImplementation(platform(libs.androidx.compose.bom))
+        androidTestImplementation(libs.androidx.ui.test.junit4)
+        androidTestImplementation(libs.androidx.test.ext.junit)
+        androidTestImplementation(libs.androidx.test.runner)
+        debugImplementation(libs.androidx.ui.test.manifest)
+    }
 }

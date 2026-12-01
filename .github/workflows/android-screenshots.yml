@@ -40,8 +40,9 @@ jobs:
             cd android
             gradle connectedDebugAndroidTest -PwithUiTests=true --no-daemon --console=plain
             mkdir -p ../screenshots_out
-            adb shell ls /sdcard/Pictures/NoKing || true
-            adb pull /sdcard/Pictures/NoKing ../screenshots_out/ || true
+            adb shell ls -la /sdcard/Pictures/NoKing || true
+            adb pull /sdcard/Pictures/NoKing/. ../screenshots_out/ || true
+            ls -la ../screenshots_out || true
 
       - name: Upload Real Android Screenshots
         uses: actions/upload-artifact@v4

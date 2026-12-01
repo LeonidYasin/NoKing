@@ -228,7 +228,7 @@ export function createNoKingServer({
     return signature;
   }
 
-  function serveStatic(res, reqPath) {
+  function serveStatic(res, reqPath, isHead = false) {
     let clean = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
     if (clean.includes('..')) {
       sendJson(res, 403, { error: 'forbidden' });
@@ -248,6 +248,10 @@ export function createNoKingServer({
     }
     const ext = path.extname(abs).toLowerCase();
     res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    if (isHead) {
+      res.end();
+      return;
+    }
     fs.createReadStream(abs).pipe(res);
   }
 
@@ -858,8 +862,8 @@ export function createNoKingServer({
     }
 
     // ─── Fallback to Web Static UI ───────────────────────────────────────────
-    if (req.method === 'GET' && !pathname.startsWith('/api/')) {
-      return serveStatic(res, pathname);
+    if ((req.method === 'GET' || req.method === 'HEAD') && !pathname.startsWith('/api/')) {
+      return serveStatic(res, pathname, req.method === 'HEAD');
     }
 
     throw new HttpError(404, 'not_found', `Маршрут ${req.method} ${pathname} не найден`);
