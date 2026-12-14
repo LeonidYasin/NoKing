@@ -4,4 +4,4 @@ defaultTargets = ["NoKingVerification"]
 
 [[lean_lib]]
 name = "NoKingVerification"
-roots = ["NoKingInvariants", "OpenProblems", "Charter03Verification"]
+roots = ["NoKingInvariants", "OpenProblems", "Charter03Verification", "Charter04Verification"]
