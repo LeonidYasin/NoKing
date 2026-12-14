@@ -189,6 +189,9 @@
 
 ## Документация
 
+- **[Хартия сообщества (v0.9, релиз-кандидат к v1.0)](docs/constitution/CHARTER_0_9.md)** — актуальный текст правил сообщества (история редакций: [v0.3](docs/constitution/CHARTER_0_3.md) → [v0.9](docs/constitution/CHARTER_0_9.md))
+- **[Формальная верификация в Lean 4 (`verification/07_lean/`)](verification/07_lean/README.md)** — чистый код Lean 4.36.0 без `Mathlib` и без `sorry` ([`Charter09Verification.lean`](verification/07_lean/Charter09Verification.lean)) и итоговый аудит [`CHARTER_0_9_AUDIT.md`](verification/07_lean/CHARTER_0_9_AUDIT.md) (`0` P0, `0` новых P1)
+- [Полевые задачи на живых людях (`EMPIRICAL_HUMAN_TASKS.md`)](verification/07_lean/EMPIRICAL_HUMAN_TASKS.md)
 - [Манифест](docs/manifesto.md)
 - [Кодекс чести](docs/code-of-honor/code-of-honor.md)
 - [Конституция DAO](docs/constitution/dao-constitution.md)
