@@ -11,7 +11,9 @@
 | [`NoKingInvariants.lean`](NoKingInvariants.lean) | Обобщение исправленного протокола NoKing на произвольное число `N` и нечётные коллегии `k`. | Проверено `Lean 4.36.0` (`0` ошибок, `0` `sorry`) |
 | [`OpenProblems.lean`](OpenProblems.lean) | Математические ядра Задач 1–5 + Фазовый классификатор I–IV. | Проверено `Lean 4.36.0` (`0` ошибок; `5` намеренных `sorry` на открытых гипотезах 1–4 и границе Фазы IV) |
 | [`Charter03Verification.lean`](Charter03Verification.lean) | Формальная проверка 5 узлов **Хартии сообщества v0.3** и исправлений v0.4 (вступление, кворумы/сроки органов, перезапуск ЧС, жребий на `N=12`, независимость в теореме Кондорсе). | Проверено `Lean 4.36.0` (`0` ошибок, `0` `sorry`) |
-| [`CHARTER_0_3_AUDIT.md`](CHARTER_0_3_AUDIT.md) | Человекочитаемая сводка дыр Хартии v0.3 и минимальных правок для v0.4. | Готово к переносу в документ Хартии |
+| [`CHARTER_0_3_AUDIT.md`](CHARTER_0_3_AUDIT.md) | Человекочитаемая сводка дыр Хартии v0.3 и минимальных правок для v0.4. | Закрыто в v0.4 |
+| [`Charter04Verification.lean`](Charter04Verification.lean) | Общие теоремы (`∀`, без `Mathlib` и `sorry`) для **Хартии сообщества v0.4**: вступление при любом `active ≥ 0`, снимок и 14-дневный дедлайн, казна-хранитель, ведущий, ЧП 88/28 с голосованием, жюри и нехватка пула, Кондорсе `k=3 > k=1` для произвольных `1/2 < p < 1`, допущения `CharterHumanAssumptionsV04`. | Проверено `Lean 4.36.0` (`0` ошибок, `0` `sorry`) |
+| [`CHARTER_0_4_AUDIT.md`](CHARTER_0_4_AUDIT.md) | Аудит Хартии v0.4: разметка общих законов vs примеров, новые и оставшиеся дыры в тексте без тихого сглаживания. | Актуально (`v0.4`) |
 | [`EMPIRICAL_HUMAN_TASKS.md`](EMPIRICAL_HUMAN_TASKS.md) | Выделенный реестр задач **вне Lean 4** (Блоки H1–H5) для проверки на живых людях. | Полевые и UX-эксперименты на базе `noking.duckdns.org` и Android-клиента |
 
 ---
@@ -32,6 +34,7 @@ cd verification/07_lean
 lean NoKingInvariants.lean
 lean OpenProblems.lean
 lean Charter03Verification.lean
+lean Charter04Verification.lean
 ```
 
 ### Вариант 3 — В браузере без установки
