@@ -45,3 +45,16 @@ jobs:
         with:
           name: noking-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  lean-verification:
+    name: Lean 4 Formal Verification (lake build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build Lean 4 modules
+        working-directory: verification/07_lean
+        run: lake build

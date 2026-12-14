@@ -6,7 +6,9 @@ node_modules/
 *.db-shm
 *.apk
 .DS_Store
-/verification/
+verification/07_lean/.lake/
+verification/07_lean/build/
+.lake/
 android/.gradle/
 android/.kotlin/
 android/local.properties

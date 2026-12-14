@@ -1,0 +1,7 @@
+name = "noking_verification"
+version = "0.1.0"
+defaultTargets = ["NoKingVerification"]
+
+[[lean_lib]]
+name = "NoKingVerification"
+roots = ["NoKingInvariants", "OpenProblems", "Charter03Verification"]
