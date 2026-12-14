@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Хартия сообщества v1.0 — 3D презентация</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #070b14;
+      color: #f8fafc;
+      font-family: "Inter", "Noto Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #backdrop-stack {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .bg-slide {
+      position: absolute;
+      inset: -3%;
+      width: 106%;
+      height: 106%;
+      object-fit: cover;
+      opacity: 0;
+      filter: brightness(0.45) contrast(1.08) saturate(1.12);
+      transform-origin: center center;
+      will-change: opacity, transform;
+    }
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 68% 48%, rgba(7, 11, 20, 0.14) 0%, rgba(7, 11, 20, 0.72) 68%, rgba(7, 11, 20, 0.94) 100%),
+        linear-gradient(90deg, rgba(7, 11, 20, 0.92) 0%, rgba(7, 11, 20, 0.72) 44%, rgba(7, 11, 20, 0.18) 100%);
+    }
+
+    #three-canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 3;
+      display: block;
+    }
+
+    #hud {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      padding: 64px 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(11, 19, 34, 0.82);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      color: #e2e8f0;
+      backdrop-filter: blur(12px);
+    }
+    .pill.gold {
+      border-color: rgba(245, 199, 95, 0.6);
+      color: #fde68a;
+    }
+    .pill.emerald {
+      border-color: rgba(16, 185, 129, 0.65);
+      color: #6ee7b7;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 12px #22d3ee;
+    }
+    .dot.gold { background: #f5c75f; box-shadow: 0 0 12px #f5c75f; }
+    .dot.emerald { background: #10b981; box-shadow: 0 0 12px #10b981; }
+
+    .main-stage {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex: 1;
+      padding: 24px 0;
+    }
+    .editorial-card {
+      width: 790px;
+      padding: 38px 42px;
+      border-radius: 28px;
+      background: rgba(8, 14, 26, 0.78);
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+    }
+    .scene-kicker {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #22d3ee;
+      margin-bottom: 14px;
+    }
+    .scene-title {
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #f8fafc;
+      margin-bottom: 18px;
+      letter-spacing: -0.02em;
+    }
+    .scene-lead {
+      font-size: 24px;
+      line-height: 1.42;
+      color: #cbd5e1;
+      margin-bottom: 26px;
+    }
+    .cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .feature-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid rgba(34, 211, 238, 0.24);
+    }
+    .feature-row.gold { border-color: rgba(245, 199, 95, 0.35); }
+    .feature-row.emerald { border-color: rgba(16, 185, 129, 0.38); }
+    .feature-row.rose { border-color: rgba(244, 63, 94, 0.42); }
+    .feature-tag {
+      min-width: 112px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.04em;
+      background: rgba(34, 211, 238, 0.14);
+      color: #67e8f9;
+    }
+    .feature-row.gold .feature-tag { background: rgba(245, 199, 95, 0.16); color: #fde68a; }
+    .feature-row.emerald .feature-tag { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .feature-row.rose .feature-tag { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .feature-text {
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #f1f5f9;
+    }
+
+    .bottombar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .layers-stepper {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    .step-chip {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 17, 31, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 17px;
+      font-weight: 700;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .step-chip.active {
+      color: #f8fafc;
+      border-color: rgba(34, 211, 238, 0.75);
+      background: rgba(14, 42, 66, 0.84);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.22);
+    }
+    .step-chip.done {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+    .progress-rail {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #22d3ee 0%, #10b981 55%, #f5c75f 100%);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="backdrop-stack">
+    <img id="bg-0" class="bg-slide" src="./assets/nano_banana/scene1_crossroads.jpg" alt="" />
+    <img id="bg-1" class="bg-slide" src="./assets/nano_banana/scene2_core.jpg" alt="" />
+    <img id="bg-2" class="bg-slide" src="./assets/nano_banana/scene3_safeguards.jpg" alt="" />
+    <img id="bg-3" class="bg-slide" src="./assets/nano_banana/scene4_mirror.jpg" alt="" />
+    <img id="bg-4" class="bg-slide" src="./assets/nano_banana/scene5_verification.jpg" alt="" />
+    <img id="bg-5" class="bg-slide" src="./assets/nano_banana/scene6_founders.jpg" alt="" />
+  </div>
+  <div id="vignette"></div>
+  <canvas id="three-canvas" width="1920" height="1080"></canvas>
+
+  <div id="hud">
+    <div class="topbar">
+      <div class="brand-group">
+        <div class="pill gold"><span class="dot gold"></span>ХАРТИЯ СООБЩЕСТВА v1.0</div>
+        <div class="pill emerald"><span class="dot emerald"></span>LEAN 4.36.0 · 0 P0 / 0 P1</div>
+      </div>
+      <div class="brand-group">
+        <div class="pill" id="hud-scene-badge"><span class="dot"></span>01 / 06 · ПРОБЛЕМА</div>
+        <div class="pill" id="hud-clock">00:00 / 00:00</div>
+      </div>
+    </div>
+
+    <div class="main-stage">
+      <div class="editorial-card" id="editorial-card">
+        <div class="scene-kicker" id="card-kicker"></div>
+        <div class="scene-title" id="card-title"></div>
+        <div class="scene-lead" id="card-lead"></div>
+        <div class="cards-list" id="card-items"></div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <div class="layers-stepper" id="layers-stepper">
+        <div class="step-chip" data-step="0"><span>01. РАЗВИЛКА</span><span>◆</span></div>
+        <div class="step-chip" data-step="1"><span>02. ЯДРО</span><span>◆</span></div>
+        <div class="step-chip" data-step="2"><span>03. 8 ЗАЩИТ</span><span>◆</span></div>
+        <div class="step-chip" data-step="3"><span>04. ЗЕРКАЛО</span><span>◆</span></div>
+        <div class="step-chip" data-step="4"><span>05. LEAN 4</span><span>✓</span></div>
+        <div class="step-chip" data-step="5"><span>06. ПЕРВЫЕ 12</span><span>★</span></div>
+      </div>
+      <div class="progress-rail"><div id="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "./node_modules/three/build/three.module.js";
+
+    const SCENE_COPY = [
+      {
+        badge: "01 / 06 · РАЗВИЛКА",
+        kicker: "Аудит устройства сообщества",
+        title: "Почему сообщества ломаются?",
+        lead: "Нельзя строить живой дом на надежде, что все всегда будут бодры и идеальны. Сначала ломаются правила — а потом люди.",
+        items: [
+          { tag: "ТУПИК 1", tone: "rose", text: "Незаменимый админ превращается в «царя»" },
+          { tag: "ТУПИК 2", tone: "rose", text: "Усталость, срачи и мёртвые души убивают кворум" },
+          { tag: "ПОДХОД", tone: "", text: "Рассчитываем устав до старта — как инженеры мост" }
+        ]
+      },
+      {
+        badge: "02 / 06 · ЯДРО",
+        kicker: "Слой 1 · Неотменяемый фундамент",
+        title: "Фундамент, который не меняет 100%",
+        lead: "Сборка начинается со стропил и базы Хартии v1.0 — правил, защищённых от любого большинства и безденежного старта.",
+        items: [
+          { tag: "ВЫХОД", tone: "emerald", text: "Уйти можно в любой миг без штрафа и разрыва связей" },
+          { tag: "ГРАНИЦЫ", tone: "", text: "Ноль власти над психикой, семьёй и частной жизнью" },
+          { tag: "БЮДЖЕТ", tone: "gold", text: "1 человек = 1 голос · Без общих денег на запуске" }
+        ]
+      },
+      {
+        badge: "03 / 06 · 8 ЗАЩИТ",
+        kicker: "Слой 2 · Реальные сбои людей",
+        title: "Защита от усталости, ботов и сна",
+        lead: "Для каждого типового человеческого сбоя внутри хартии установлен механический предохранитель.",
+        items: [
+          { tag: "14 ДНЕЙ", tone: "", text: "Пакет ≤ 5 вопросов · «Воздерживаюсь» гасит непонятный закон" },
+          { tag: "ПОРУЧИТЕЛИ", tone: "gold", text: "Анонимный отказ · квота ≤ 2 за 90 дн. · Фаза III при сбое >10%" },
+          { tag: "КВОРУМ", tone: "emerald", text: "Кнопка «Пауза» и сон после 3 пропусков состоявшихся голосований" }
+        ]
+      },
+      {
+        badge: "04 / 06 · СУД И ЗЕРКАЛО",
+        kicker: "Слой 3 · Арбитраж и анти-сговор",
+        title: "Только по уликам + Git-зеркало",
+        lead: "Даже если сговорятся все 3 администратора чата, а спор зайдёт в серую зону без фактов — система не ломается.",
+        items: [
+          { tag: "ФАЗА II", tone: "", text: "Без проверяемых фактов наказания запрещены — только медиация" },
+          { tag: "ЗЕРКАЛО", tone: "emerald", text: "Канон в Git-репозитории · переезд в 1 клик даже при сговоре 3/3" },
+          { tag: "ТАЙМЕР ЧП", tone: "gold", text: "Лимит 28 из 88 дней · ядро, вход и выход неприкосновенны" }
+        ]
+      },
+      {
+        badge: "05 / 06 · LEAN 4 + NOKING",
+        kicker: "Слой 4 · Математическая сборка",
+        title: "Проверено на Lean 4.36.0",
+        lead: "Все переходы проверены общими теоремами (∀) без Mathlib и sorry. Зелёный CI на чистом клоне.",
+        items: [
+          { tag: "АУДИТ v1.0", tone: "emerald", text: "0 критических P0-тупиков · 0 противоречий P1 · CI 4/4 PASS" },
+          { tag: "КОНДОРСЕ", tone: "", text: "Доказано для любых p > 1/2 при закрытом голосовании жюри" },
+          { tag: "NOKING", tone: "gold", text: "Рядом: протокол честного обмена (TLA+, Node.js, Android)" }
+        ]
+      },
+      {
+        badge: "06 / 06 · СТАРТ 12",
+        kicker: "Слой 5 · Собираются первые 12",
+        title: "Ищем 12 сооснователей",
+        lead: "Математика закрыла тупики — впереди настройка живых сроков и первые дела без бюджетов и начальников.",
+        items: [
+          { tag: "КАЛИБРОВКА", tone: "", text: "Утвердить v1.0 и настроить сроки (14/60 дней) под живых людей" },
+          { tag: "ПЕРВЫЕ ДЕЛА", tone: "emerald", text: "Обмен навыками и помощью, код, переводы, круги без терапии" },
+          { tag: "GITHUB", tone: "gold", text: "github.com/LeonidYasin/NoKing · CHARTER_1_0.md" }
+        ]
+      }
+    ];
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+    const easeInOutCubic = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const fmtClock = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    // Load manifest & textures
+    const manifestResp = await fetch("./manifest.json");
+    const manifest = await manifestResp.json();
+    const totalDur = manifest.total_duration_sec || 135;
+
+    // Three.js Renderer (Alpha transparent over layered Nano Banana canvas)
+    const canvas = document.getElementById("three-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(1920, 1080, false);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 1920 / 1080, 0.1, 100);
+
+    // Lighting matching studio dark gold & cyan palette
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfde68a, 2.1);
+    keyLight.position.set(7, 11, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x22d3ee, 1.45);
+    rimLight.position.set(-7, 5, -6);
+    scene.add(rimLight);
+    const emeraldGlow = new THREE.PointLight(0x10b981, 2.2, 16);
+    emeraldGlow.position.set(2.4, 2.0, 0);
+    scene.add(emeraldGlow);
+
+    // Architectural world anchored gently to center-right (so left 800px card has clear air)
+    const world = new THREE.Group();
+    world.position.set(2.35, -1.15, 0);
+    scene.add(world);
+
+    // Blueprint grid & ring
+    const grid = new THREE.GridHelper(16, 24, 0x22d3ee, 0x164e63);
+    grid.material.transparent = true;
+    grid.material.opacity = 0.34;
+    world.add(grid);
+
+    const outerRingGeo = new THREE.RingGeometry(4.45, 4.52, 64);
+    const outerRingMat = new THREE.MeshBasicMaterial({ color: 0xf5c75f, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+    const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.y = 0.01;
+    world.add(outerRing);
+
+    // Scene 1: Fragile Monolith Tower (cracks & dissolves)
+    const towerGroup = new THREE.Group();
+    const towerBlocks = [];
+    const roseMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x9f1239, emissiveIntensity: 0.45, metalness: 0.3, roughness: 0.55, transparent: true, opacity: 0.95 });
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.15 - i * 0.08, 0.52, 1.15 - i * 0.08), roseMat.clone());
+      m.position.set(0, 0.32 + i * 0.56, 0);
+      m.userData.dir = new THREE.Vector3((i % 2 === 0 ? -1 : 1) * (0.8 + i * 0.12), 0.35 + i * 0.18, (i % 3 === 0 ? 1 : -1) * 0.7);
+      m.userData.baseY = m.position.y;
+      towerGroup.add(m);
+      towerBlocks.push(m);
+    }
+    world.add(towerGroup);
+
+    // ConstruBot-inspired Parametric A-frame House Assembly
+    const houseGroup = new THREE.Group();
+    world.add(houseGroup);
+
+    const W_HOUSE = 3.2;
+    const H_HOUSE = 2.6;
+    const L_HOUSE = 4.2;
+    const raftersLength = Math.sqrt(Math.pow(W_HOUSE / 2, 2) + Math.pow(H_HOUSE, 2));
+    const rafterAngle = Math.atan(H_HOUSE / (W_HOUSE / 2));
+
+    function makeGlowingBox(size, colorHex, emissiveHex, emissiveInt = 0.28) {
+      const geo = new THREE.BoxGeometry(size[0], size[1], size[2]);
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: emissiveHex,
+        emissiveIntensity: emissiveInt,
+        metalness: 0.25,
+        roughness: 0.35,
+        transparent: true,
+        opacity: 1
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo),
+        new THREE.LineBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.65 })
+      );
+      mesh.add(edges);
+      return mesh;
+    }
+
+    // 1) Base Foundation (4 interlocking basalt+emerald beams)
+    const baseParts = [];
+    const baseSpecs = [
+      { pos: [-W_HOUSE / 2, 0.08, 0], size: [0.18, 0.16, L_HOUSE] },
+      { pos: [W_HOUSE / 2, 0.08, 0], size: [0.18, 0.16, L_HOUSE] },
+      { pos: [0, 0.08, -L_HOUSE / 2], size: [W_HOUSE + 0.18, 0.16, 0.18] },
+      { pos: [0, 0.08, L_HOUSE / 2], size: [W_HOUSE + 0.18, 0.16, 0.18] },
+    ];
+    for (const sp of baseSpecs) {
+      const m = makeGlowingBox(sp.size, 0x0f766e, 0x10b981, 0.5);
+      m.userData.target = new THREE.Vector3(...sp.pos);
+      houseGroup.add(m);
+      baseParts.push(m);
+    }
+
+    // 2) Floor Deck (10 warm timber slats)
+    const floorParts = [];
+    const floorCount = 10;
+    for (let i = 0; i < floorCount; i++) {
+      const z = -L_HOUSE / 2 + 0.2 + i * ((L_HOUSE - 0.4) / (floorCount - 1));
+      const m = makeGlowingBox([W_HOUSE - 0.1, 0.1, 0.28], 0xd97706, 0xf5c75f, 0.32);
+      m.userData.target = new THREE.Vector3(0, 0.22, z);
+      houseGroup.add(m);
+      floorParts.push(m);
+    }
+
+    // 3) Open Exit Portals (Glowing front/back arches)
+    const portalMat = new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0 });
+    const portalFrame = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.04, 12, 32, Math.PI), portalMat);
+    portalFrame.position.set(0, 0.3, L_HOUSE / 2 + 0.05);
+    houseGroup.add(portalFrame);
+
+    // 4) A-frame Rafter Pairs (6 left + right pairs matching ConstruBot math!)
+    const rafterPairs = [];
+    const pairCount = 6;
+    for (let i = 0; i < pairCount; i++) {
+      const z = -L_HOUSE / 2 + 0.12 + i * ((L_HOUSE - 0.24) / (pairCount - 1));
+      const leftMesh = makeGlowingBox([raftersLength, 0.14, 0.14], 0xe2e8f0, 0x22d3ee, 0.35);
+      const rightMesh = makeGlowingBox([raftersLength, 0.14, 0.14], 0xe2e8f0, 0x22d3ee, 0.35);
+      const midY = 0.26 + H_HOUSE / 2;
+      leftMesh.rotation.set(0, 0, rafterAngle);
+      rightMesh.rotation.set(0, 0, -rafterAngle);
+      leftMesh.userData.target = new THREE.Vector3(-W_HOUSE / 4, midY, z);
+      rightMesh.userData.target = new THREE.Vector3(W_HOUSE / 4, midY, z);
+      houseGroup.add(leftMesh, rightMesh);
+      rafterPairs.push({ leftMesh, rightMesh });
+    }
+
+    // 5) Ridge Beam + Luminous Glass Roof Panels
+    const ridgeBeam = makeGlowingBox([0.18, 0.18, L_HOUSE + 0.3], 0xf5c75f, 0xfde68a, 0.65);
+    ridgeBeam.userData.target = new THREE.Vector3(0, 0.26 + H_HOUSE, 0);
+    houseGroup.add(ridgeBeam);
+
+    const roofMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0ea5e9,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.25,
+      transparent: true,
+      opacity: 0,
+      roughness: 0.15,
+      side: THREE.DoubleSide
+    });
+    const leftRoof = new THREE.Mesh(new THREE.PlaneGeometry(raftersLength, L_HOUSE), roofMat);
+    leftRoof.rotation.order = "ZYX";
+    leftRoof.rotation.z = rafterAngle;
+    leftRoof.rotation.x = Math.PI / 2;
+    leftRoof.position.set(-W_HOUSE / 4, 0.26 + H_HOUSE / 2, 0);
+    const rightRoof = new THREE.Mesh(new THREE.PlaneGeometry(raftersLength, L_HOUSE), roofMat);
+    rightRoof.rotation.order = "ZYX";
+    rightRoof.rotation.z = -rafterAngle;
+    rightRoof.rotation.x = Math.PI / 2;
+    rightRoof.position.set(W_HOUSE / 4, 0.26 + H_HOUSE / 2, 0);
+    houseGroup.add(leftRoof, rightRoof);
+
+    // 6) Translucent Geodesic Shield Dome (Scene 3 deflecting bad actors)
+    const shieldGeo = new THREE.IcosahedronGeometry(3.45, 1);
+    const shieldMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0 });
+    const shieldDome = new THREE.Mesh(shieldGeo, shieldMat);
+    shieldDome.position.set(0, 1.35, 0);
+    world.add(shieldDome);
+
+    // Deflected red attack spheres
+    const attackers = [];
+    for (let i = 0; i < 3; i++) {
+      const sp = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.24, 0),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.9, transparent: true, opacity: 0 })
+      );
+      world.add(sp);
+      attackers.push(sp);
+    }
+
+    // 7) Git-Mirror Twin Hologram (Scene 4: unbreakable mirror clone on the right!)
+    const mirrorGroup = new THREE.Group();
+    mirrorGroup.position.set(4.5, 0, -1.8);
+    const mirrorWireMat = new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0 });
+    for (let i = 0; i < 4; i++) {
+      const z = -1.3 + i * 0.86;
+      const g = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-1.1, 0.1, z),
+        new THREE.Vector3(0, 1.9, z),
+        new THREE.Vector3(1.1, 0.1, z),
+        new THREE.Vector3(-1.1, 0.1, z),
+      ]);
+      mirrorGroup.add(new THREE.Line(g, mirrorWireMat));
+    }
+    const mirrorBridgeMat = new THREE.MeshBasicMaterial({ color: 0xf5c75f, transparent: true, opacity: 0 });
+    const mirrorBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 4.9, 12), mirrorBridgeMat);
+    mirrorBridge.rotation.z = Math.PI / 2;
+    mirrorBridge.rotation.y = Math.atan2(1.8, 4.5);
+    mirrorBridge.position.set(2.25, 1.15, -0.9);
+    world.add(mirrorGroup, mirrorBridge);
+
+    // 8) 12 Co-Founder Golden Nodes Circle (Scene 5-6)
+    const founderNodes = [];
+    const founderLinesMat = new THREE.LineBasicMaterial({ color: 0xf5c75f, transparent: true, opacity: 0 });
+    const ringPts = [];
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const rx = Math.cos(ang) * 4.48;
+      const rz = Math.sin(ang) * 4.48;
+      ringPts.push(new THREE.Vector3(rx, 0.45, rz));
+      const node = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 0.9, transparent: true, opacity: 0 })
+      );
+      node.position.set(rx, 0.45, rz);
+      world.add(node);
+      founderNodes.push(node);
+    }
+    ringPts.push(ringPts[0].clone());
+    const founderLoop = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts), founderLinesMat);
+    world.add(founderLoop);
+
+    const bgEls = [0, 1, 2, 3, 4, 5].map((i) => document.getElementById(`bg-${i}`));
+    const badgeEl = document.getElementById("hud-scene-badge");
+    const clockEl = document.getElementById("hud-clock");
+    const kickerEl = document.getElementById("card-kicker");
+    const titleEl = document.getElementById("card-title");
+    const leadEl = document.getElementById("card-lead");
+    const itemsEl = document.getElementById("card-items");
+    const fillEl = document.getElementById("progress-fill");
+    const stepChips = Array.from(document.querySelectorAll(".step-chip"));
+
+    let lastSceneIdx = -1;
+
+    function updateHUD(t, sIdx, sProg) {
+      clockEl.textContent = `${fmtClock(t)} / ${fmtClock(totalDur)}`;
+      fillEl.style.width = `${clamp01(t / totalDur) * 100}%`;
+
+      if (sIdx !== lastSceneIdx) {
+        lastSceneIdx = sIdx;
+        const cp = SCENE_COPY[sIdx];
+        badgeEl.innerHTML = `<span class="dot"></span>${cp.badge}`;
+        kickerEl.textContent = cp.kicker;
+        titleEl.textContent = cp.title;
+        leadEl.textContent = cp.lead;
+        itemsEl.innerHTML = cp.items
+          .map(
+            (it) =>
+              `<div class="feature-row ${it.tone}"><div class="feature-tag">${it.tag}</div><div class="feature-text">${it.text}</div></div>`
+          )
+          .join("");
+        stepChips.forEach((chip, idx) => {
+          chip.classList.toggle("active", idx === sIdx);
+          chip.classList.toggle("done", idx < sIdx);
+        });
+      }
+      // Subtle entrance settle on card
+      const card = document.getElementById("editorial-card");
+      const enter = easeOutCubic(clamp01(sProg / 0.14));
+      card.style.opacity = enter;
+      card.style.transform = `translateY(${(1 - enter) * 18}px)`;
+    }
+
+    function applyPartDrop(mesh, appearT, dropHeight = 4.0) {
+      const e = easeOutCubic(appearT);
+      mesh.visible = e > 0.01;
+      mesh.material.opacity = e;
+      mesh.position.set(
+        mesh.userData.target.x,
+        mesh.userData.target.y + (1 - e) * dropHeight,
+        mesh.userData.target.z
+      );
+      if (mesh.children[0]) mesh.children[0].material.opacity = 0.65 * e;
+    }
+
+    window.seekToTime = function seekToTime(t) {
+      const scenes = manifest.scenes;
+      let sIdx = scenes.length - 1;
+      for (let i = 0; i < scenes.length; i++) {
+        const end = scenes[i].start_sec + scenes[i].duration_sec;
+        if (t <= end || i === scenes.length - 1) {
+          sIdx = i;
+          break;
+        }
+      }
+      const sc = scenes[sIdx];
+      const sProg = clamp01((t - sc.start_sec) / sc.duration_sec);
+
+      // Backdrop crossfade + smooth Ken Burns
+      const fadeSec = manifest.fade_duration || 0.6;
+      bgEls.forEach((el, idx) => {
+        if (idx === sIdx) {
+          const prevEnd = idx > 0 ? scenes[idx - 1].start_sec + scenes[idx - 1].duration_sec : 0;
+          const fadeIn = idx === 0 ? 1 : clamp01((t - sc.start_sec) / fadeSec);
+          el.style.opacity = fadeIn;
+          const zoom = 1.0 + 0.045 * sProg;
+          const panX = (idx % 2 === 0 ? -1 : 1) * 12 * sProg;
+          el.style.transform = `scale(${zoom}) translate(${panX}px, 0px)`;
+        } else if (idx === sIdx - 1 && t - sc.start_sec < fadeSec) {
+          el.style.opacity = 1 - clamp01((t - sc.start_sec) / fadeSec);
+        } else {
+          el.style.opacity = 0;
+        }
+      });
+
+      updateHUD(t, sIdx, sProg);
+
+      // Camera smooth cinematic orbit around center-right assembly
+      const camAngle = lerp(-0.55, 1.35, t / totalDur) + (sIdx >= 4 ? (sProg * 1.1) : 0);
+      const camDist = lerp(9.2, 8.6, clamp01(t / totalDur)) + (sIdx === 3 ? 1.4 * Math.sin(sProg * Math.PI) : 0);
+      const camY = lerp(2.2, 4.4, clamp01((t - (scenes[4]?.start_sec || 90)) / 35));
+      camera.position.set(1.6 + Math.sin(camAngle) * camDist, camY, Math.cos(camAngle) * camDist);
+      camera.lookAt(1.85, 0.55, 0);
+
+      // Scene-driven 3D assembly timings (global timeline mapped smoothly across scenes)
+      const t0 = scenes[0].start_sec;
+      const t1 = scenes[1].start_sec;
+      const t2 = scenes[2].start_sec;
+      const t3 = scenes[3].start_sec;
+      const t4 = scenes[4].start_sec;
+      const t5 = scenes[5].start_sec;
+
+      // 1) Old monolith shakes & shatters during Scene 1
+      const towerVis = 1 - clamp01((t - (t1 - 1.5)) / 2.2);
+      const crackAmt = clamp01((t - (t0 + 4.0)) / 6.0);
+      towerGroup.visible = towerVis > 0.01;
+      towerBlocks.forEach((b, bi) => {
+        const shake = Math.sin(t * 28 + bi * 2) * 0.06 * Math.sin(crackAmt * Math.PI);
+        const explode = easeInOutCubic(crackAmt);
+        b.position.set(
+          b.userData.dir.x * explode * 1.8 + shake,
+          b.userData.baseY + b.userData.dir.y * explode * 1.5,
+          b.userData.dir.z * explode * 1.8
+        );
+        b.rotation.set(explode * 0.8 * bi, explode * 0.5, explode * 0.4);
+        b.material.opacity = towerVis * (1 - explode * 0.85);
+      });
+
+      // 2) Foundation Base & Floor assemble cleanly in Scene 2
+      baseParts.forEach((b, bi) => {
+        const p = (t - (t1 + bi * 1.1)) / 2.2;
+        applyPartDrop(b, p, 3.8);
+      });
+      floorParts.forEach((f, fi) => {
+        const p = (t - (t1 + 4.5 + fi * 0.55)) / 1.8;
+        applyPartDrop(f, p, 3.2);
+      });
+      const portalShow = easeOutCubic((t - (t1 + 9.0)) / 2.5);
+      portalMat.opacity = portalShow * 0.85;
+
+      // 3) Rafters + Shield Dome in Scene 3 (deflecting red spheres!)
+      rafterPairs.forEach((pair, pi) => {
+        const p = (t - (t2 + pi * 1.15)) / 2.0;
+        applyPartDrop(pair.leftMesh, p, 4.4);
+        applyPartDrop(pair.rightMesh, p, 4.4);
+      });
+
+      const shieldRise = clamp01((t - (t2 + 6.5)) / 3.0) * (1 - clamp01((t - (t4 + 2.0)) / 3.0) * 0.65);
+      shieldDome.visible = shieldRise > 0.02;
+      shieldMat.opacity = 0.24 * shieldRise;
+      shieldDome.rotation.y = t * 0.28;
+
+      attackers.forEach((sp, ai) => {
+        const cycle = ((t - t2) * 0.45 + ai * 0.33) % 1;
+        const activeAttack = t >= t2 + 4.0 && t <= t4 + 2.0 ? 1 : 0;
+        sp.visible = activeAttack > 0;
+        if (activeAttack) {
+          const ang = ai * 2.1 + 0.5;
+          // Moves inward toward radius 3.55 then bounces outward cleanly
+          const dist = cycle < 0.45 ? lerp(6.6, 3.6, cycle / 0.45) : lerp(3.6, 7.2, (cycle - 0.45) / 0.55);
+          sp.position.set(Math.cos(ang) * dist, 1.5 + Math.sin(ai + t * 2) * 0.4, Math.sin(ang) * dist);
+          sp.material.opacity = cycle < 0.85 ? 0.9 : (1 - cycle) * 6.0;
+        }
+      });
+
+      // 4) Ridge, Glass Roof & Twin Git-Mirror in Scene 4
+      applyPartDrop(ridgeBeam, (t - (t3 - 0.5)) / 2.2, 4.6);
+      roofMat.opacity = 0.19 * easeOutCubic((t - t3) / 3.0);
+
+      const mirrorAppear = easeOutCubic((t - (t3 + 5.5)) / 3.0);
+      mirrorGroup.visible = mirrorAppear > 0.02;
+      mirrorBridge.visible = mirrorAppear > 0.02;
+      mirrorWireMat.opacity = 0.82 * mirrorAppear;
+      mirrorBridgeMat.opacity = 0.88 * mirrorAppear;
+
+      // 5) 12 Co-Founder Golden Nodes ignite sequentially through Scene 5–6
+      founderNodes.forEach((node, ni) => {
+        const appear = easeOutCubic((t - (t4 + 4.0 + ni * 1.1)) / 1.5);
+        node.visible = appear > 0.01;
+        node.material.opacity = appear;
+        const pulse = 1 + 0.18 * Math.sin(t * 3.5 + ni * 0.7);
+        node.scale.setScalar(appear * pulse);
+      });
+      founderLinesMat.opacity = 0.72 * easeOutCubic((t - (t5 + 1.5)) / 3.0);
+
+      renderer.render(scene, camera);
+    };
+
+    window.seekToTime(0);
+    window.__STAGE_READY__ = true;
+    window.__TOTAL_DURATION__ = totalDur;
+  </script>
+</body>
+</html>

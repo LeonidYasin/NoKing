@@ -1,0 +1,56 @@
+{
+  "fade_duration": 0.6,
+  "voice": "TeraTTS Teacher (ru_m5)",
+  "scenes": [
+    {
+      "id": "scene1_crossroads",
+      "title": "Почему сообщества ломаются",
+      "start_sec": 0.0,
+      "duration_sec": 18.92,
+      "voice_start_sec": 0.65,
+      "speech_duration_sec": 17.374
+    },
+    {
+      "id": "scene2_core",
+      "title": "Неотменяемое ядро и безденежный старт",
+      "start_sec": 18.32,
+      "duration_sec": 23.07,
+      "voice_start_sec": 18.77,
+      "speech_duration_sec": 21.717
+    },
+    {
+      "id": "scene3_safeguards",
+      "title": "Защита от усталости, ботов и мёртвых душ",
+      "start_sec": 40.79,
+      "duration_sec": 26.55,
+      "voice_start_sec": 41.24,
+      "speech_duration_sec": 25.199
+    },
+    {
+      "id": "scene4_mirror",
+      "title": "Улики в суде, гит-зеркало и таймер",
+      "start_sec": 66.74,
+      "duration_sec": 24.52,
+      "voice_start_sec": 67.19,
+      "speech_duration_sec": 23.122
+    },
+    {
+      "id": "scene5_verification",
+      "title": "Верификация Lean 4 и протокол NoKing",
+      "start_sec": 90.66,
+      "duration_sec": 19.17,
+      "voice_start_sec": 91.11,
+      "speech_duration_sec": 17.824
+    },
+    {
+      "id": "scene6_founders",
+      "title": "Приглашение для первых 12 сооснователей",
+      "start_sec": 109.23,
+      "duration_sec": 24.99,
+      "voice_start_sec": 109.68,
+      "speech_duration_sec": 23.137
+    }
+  ],
+  "total_duration_sec": 134.22,
+  "master_m4a": "audio/master_mix.m4a"
+}

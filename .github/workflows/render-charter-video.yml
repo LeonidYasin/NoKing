@@ -1,0 +1,64 @@
+name: Render Charter v1.0 3D Promo Video
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'promo-video/**'
+      - '.github/workflows/render-charter-video.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  render-video:
+    name: Render Three.js + Nano Banana 1080p Video
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install FFmpeg and Cyrillic fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
+
+      - name: Install Three.js & Playwright Chromium
+        working-directory: promo-video
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Render 1080p Three.js + Nano Banana MP4 & Contact Sheet
+        working-directory: promo-video
+        run: node render_ci.mjs
+
+      - name: Upload Video & Contact Sheet Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: charter-v1-0-promo-video
+          path: |
+            promo-video/out/charter_v1_0_presentation.mp4
+            promo-video/out/contact_sheet.jpg
+            promo-video/out/metrics.json
+          retention-days: 30
+
+      - name: Publish Video to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create charter-v1.0-video \
+            --title "Хартия сообщества v1.0 — 3D презентация (Three.js + Nano Banana + Lean 4)" \
+            --notes "Готовый 1080p 30fps ролик презентации Хартии v1.0 с 3D-анимацией сборки в стиле ConstruBot на Three.js, ключевыми иллюстрациями Nano Banana и дикторской озвучкой TeraTTS ru_m5." || true
+          gh release upload charter-v1.0-video \
+            promo-video/out/charter_v1_0_presentation.mp4 \
+            promo-video/out/contact_sheet.jpg \
+            promo-video/out/metrics.json --clobber
