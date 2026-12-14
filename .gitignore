@@ -16,3 +16,5 @@ android/app/build/
 android/build/
 promo-video/out/
 promo-video/audio/*.wav
+promo-video/shorts/out/
+promo-video/shorts/audio/*.wav

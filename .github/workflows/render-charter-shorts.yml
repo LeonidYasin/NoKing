@@ -1,0 +1,61 @@
+name: Render Charter v1.0 9:16 Shorts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'promo-video/shorts/**'
+      - '.github/workflows/render-charter-shorts.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  render-shorts:
+    name: Render Three.js + Nano Banana Shorts (1080x1920)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install FFmpeg and Cyrillic fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
+
+      - name: Install Three.js & Playwright Chromium
+        working-directory: promo-video
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Render 1080x1920 Three.js Shorts & Contact Sheet
+        working-directory: promo-video/shorts
+        run: NODE_PATH=../node_modules node render_shorts_ci.mjs
+
+      - name: Upload Shorts Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: charter-v1-0-shorts
+          path: |
+            promo-video/shorts/out/charter_v1_0_shorts.mp4
+            promo-video/shorts/out/shorts_contact_sheet.jpg
+            promo-video/shorts/out/shorts_metrics.json
+          retention-days: 30
+
+      - name: Publish Shorts to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload charter-v1.0-video \
+            promo-video/shorts/out/charter_v1_0_shorts.mp4 \
+            promo-video/shorts/out/shorts_contact_sheet.jpg \
+            promo-video/shorts/out/shorts_metrics.json --clobber

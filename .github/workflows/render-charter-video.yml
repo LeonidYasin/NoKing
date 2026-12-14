@@ -5,7 +5,12 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'promo-video/**'
+      - 'promo-video/stage.html'
+      - 'promo-video/render_ci.mjs'
+      - 'promo-video/manifest.json'
+      - 'promo-video/package.json'
+      - 'promo-video/audio/**'
+      - 'promo-video/assets/**'
       - '.github/workflows/render-charter-video.yml'
 
 permissions:

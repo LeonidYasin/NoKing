@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>Хартия v1.0 — YouTube Shorts (9:16)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #070b14;
+      color: #f8fafc;
+      font-family: "Inter", "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #backdrop-stack { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+    .bg-slide {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      object-fit: cover;
+      opacity: 0;
+      filter: brightness(0.42) contrast(1.1);
+      will-change: opacity, transform;
+    }
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(180deg,
+        rgba(7, 11, 20, 0.88) 0%,
+        rgba(7, 11, 20, 0.20) 32%,
+        rgba(7, 11, 20, 0.35) 58%,
+        rgba(7, 11, 20, 0.94) 76%,
+        rgba(7, 11, 20, 0.98) 100%);
+    }
+
+    #three-canvas {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      z-index: 3;
+      display: block;
+    }
+
+    /* Safe zones for Shorts/Reels: >=140px top, >=240px bottom, >=80px sides */
+    #hud {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      padding: 145px 80px 250px 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      border-radius: 999px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      background: rgba(8, 14, 26, 0.88);
+      border: 2px solid rgba(34, 211, 238, 0.6);
+      color: #f8fafc;
+    }
+    .pill.gold { border-color: rgba(245, 199, 95, 0.78); color: #fde68a; }
+    .pill.emerald { border-color: rgba(16, 185, 129, 0.78); color: #6ee7b7; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #22d3ee; }
+    .dot.gold { background: #f5c75f; }
+
+    .spacer { flex: 1; }
+
+    .bottom-card {
+      padding: 40px 42px;
+      border-radius: 34px;
+      background: rgba(8, 14, 28, 0.90);
+      border: 2px solid rgba(34, 211, 238, 0.35);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .kicker {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: #22d3ee;
+      margin-bottom: 14px;
+    }
+    .headline {
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1.12;
+      color: #f8fafc;
+      margin-bottom: 24px;
+      letter-spacing: -0.02em;
+    }
+    .tags-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1.5px solid rgba(34, 211, 238, 0.35);
+    }
+    .tag-row.rose { border-color: rgba(244, 63, 94, 0.55); }
+    .tag-row.emerald { border-color: rgba(16, 185, 129, 0.55); }
+    .tag-row.gold { border-color: rgba(245, 199, 95, 0.55); }
+    .tag-pill {
+      min-width: 146px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+    }
+    .tag-row.rose .tag-pill { background: rgba(244, 63, 94, 0.20); color: #fda4af; }
+    .tag-row.emerald .tag-pill { background: rgba(16, 185, 129, 0.20); color: #6ee7b7; }
+    .tag-row.gold .tag-pill { background: rgba(245, 199, 95, 0.20); color: #fde68a; }
+    .tag-text {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #f1f5f9;
+    }
+
+    .progress-rail {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #22d3ee 0%, #10b981 55%, #f5c75f 100%);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="backdrop-stack">
+    <img id="bg-0" class="bg-slide" src="../assets/nano_banana/scene1_crossroads.jpg" alt="" />
+    <img id="bg-1" class="bg-slide" src="../assets/nano_banana/scene3_safeguards.jpg" alt="" />
+    <img id="bg-2" class="bg-slide" src="../assets/nano_banana/scene4_mirror.jpg" alt="" />
+    <img id="bg-3" class="bg-slide" src="../assets/nano_banana/scene6_founders.jpg" alt="" />
+  </div>
+  <div id="vignette"></div>
+  <canvas id="three-canvas" width="1080" height="1920"></canvas>
+
+  <div id="hud">
+    <div class="topbar">
+      <div class="pill gold"><span class="dot gold"></span>ХАРТИЯ v1.0</div>
+      <div class="pill emerald" id="hud-step">LEAN 4 · 0 ТУПИКОВ</div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="bottom-card" id="bottom-card">
+      <div class="kicker" id="card-kicker"></div>
+      <div class="headline" id="card-headline"></div>
+      <div class="tags-list" id="card-tags"></div>
+      <div class="progress-rail"><div id="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "../node_modules/three/build/three.module.js";
+
+    const SHORTS_COPY = [
+      {
+        pill: "01 / 04 · ПРОБЛЕМА",
+        kicker: "Почему рушатся сообщества",
+        headline: "Либо «царь», либо базар",
+        tags: [
+          { tag: "ТУПИК 1", tone: "rose", text: "Незаменимый админ захватывает власть" },
+          { tag: "ТУПИК 2", tone: "rose", text: "Усталость и ссоры убивают кворум" }
+        ]
+      },
+      {
+        pill: "02 / 04 · LEAN 4",
+        kicker: "Проверка до запуска",
+        headline: "Проверили устав в Lean 4",
+        tags: [
+          { tag: "МАТЕМАТИКА", tone: "emerald", text: "0 тупиков P0 и 0 противоречий P1" },
+          { tag: "ЗАЩИТА", tone: "", text: "Вшиты 8 реакций на сбои поведения" }
+        ]
+      },
+      {
+        pill: "03 / 04 · 8 ЩИТОВ",
+        kicker: "Механическая броня правил",
+        headline: "Ни царей, ни «общака»",
+        tags: [
+          { tag: "УЛИКИ", tone: "", text: "Пакеты раз в 14 дн. · Нет наказаний без фактов" },
+          { tag: "ЗЕРКАЛО", tone: "emerald", text: "Git-зеркало от сговора 3/3 + 0 денег на старте" }
+        ]
+      },
+      {
+        pill: "04 / 04 · СТАРТ 12",
+        kicker: "Присоединяйся",
+        headline: "Ищем 12 сооснователей",
+        tags: [
+          { tag: "CI ЗЕЛЁНЫЙ", tone: "emerald", text: "Сборка на чистом клоне: 4 / 4 PASS" },
+          { tag: "GITHUB", tone: "gold", text: "LeonidYasin/NoKing · ссылка в описании" }
+        ]
+      }
+    ];
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    const manifestResp = await fetch("./manifest.json");
+    const manifest = await manifestResp.json();
+    const totalDur = manifest.total_duration_sec || 48;
+
+    const canvas = document.getElementById("three-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setSize(1080, 1920, false);
+    renderer.setPixelRatio(1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1080 / 1920, 0.1, 100);
+
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.8));
+    const keyLight = new THREE.DirectionalLight(0xfde68a, 2.2);
+    keyLight.position.set(6, 10, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x22d3ee, 1.5);
+    rimLight.position.set(-6, 5, -5);
+    scene.add(rimLight);
+
+    // Center house in upper half (y ~ +0.85 so lower HUD card doesn't cover it!)
+    const world = new THREE.Group();
+    world.position.set(0, 0.55, 0);
+    scene.add(world);
+
+    const grid = new THREE.GridHelper(13, 18, 0x22d3ee, 0x164e63);
+    grid.material.transparent = true;
+    grid.material.opacity = 0.35;
+    world.add(grid);
+
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.0, 4.08, 64),
+      new THREE.MeshBasicMaterial({ color: 0xf5c75f, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+    );
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.y = 0.02;
+    world.add(outerRing);
+
+    // Monolith (Beat 1)
+    const towerGroup = new THREE.Group();
+    const towerBlocks = [];
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1 - i * 0.09, 0.52, 1.1 - i * 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0xe11d48, emissiveIntensity: 0.5, transparent: true, opacity: 0.95 })
+      );
+      m.position.set(0, 0.3 + i * 0.56, 0);
+      m.userData.baseY = m.position.y;
+      m.userData.dir = new THREE.Vector3((i % 2 === 0 ? -1 : 1) * 1.1, 0.4 + i * 0.15, (i % 3 === 0 ? 1 : -1) * 0.9);
+      towerGroup.add(m);
+      towerBlocks.push(m);
+    }
+    world.add(towerGroup);
+
+    // ConstruBot A-frame assembly
+    const houseGroup = new THREE.Group();
+    world.add(houseGroup);
+    const W = 2.8, H = 2.4, L = 3.6;
+    const rafLen = Math.sqrt((W / 2) ** 2 + H ** 2);
+    const rafAng = Math.atan(H / (W / 2));
+
+    function makeBeam(size, colorHex, emissiveHex) {
+      const geo = new THREE.BoxGeometry(...size);
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: emissiveHex, emissiveIntensity: 0.42, transparent: true, opacity: 1 });
+      const m = new THREE.Mesh(geo, mat);
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.7 })));
+      return m;
+    }
+
+    const baseParts = [
+      { p: [-W / 2, 0.08, 0], s: [0.16, 0.16, L] },
+      { p: [W / 2, 0.08, 0], s: [0.16, 0.16, L] },
+      { p: [0, 0.08, -L / 2], s: [W + 0.16, 0.16, 0.16] },
+      { p: [0, 0.08, L / 2], s: [W + 0.16, 0.16, 0.16] },
+    ].map((sp) => {
+      const m = makeBeam(sp.s, 0x0f766e, 0x10b981);
+      m.userData.target = new THREE.Vector3(...sp.p);
+      houseGroup.add(m);
+      return m;
+    });
+
+    const floorParts = [];
+    for (let i = 0; i < 8; i++) {
+      const z = -L / 2 + 0.22 + i * ((L - 0.44) / 7);
+      const m = makeBeam([W - 0.1, 0.1, 0.24], 0xd97706, 0xf5c75f);
+      m.userData.target = new THREE.Vector3(0, 0.22, z);
+      houseGroup.add(m);
+      floorParts.push(m);
+    }
+
+    const rafterPairs = [];
+    for (let i = 0; i < 5; i++) {
+      const z = -L / 2 + 0.14 + i * ((L - 0.28) / 4);
+      const lm = makeBeam([rafLen, 0.14, 0.14], 0xe2e8f0, 0x22d3ee);
+      const rm = makeBeam([rafLen, 0.14, 0.14], 0xe2e8f0, 0x22d3ee);
+      lm.rotation.set(0, 0, rafAng);
+      rm.rotation.set(0, 0, -rafAng);
+      lm.userData.target = new THREE.Vector3(-W / 4, 0.26 + H / 2, z);
+      rm.userData.target = new THREE.Vector3(W / 4, 0.26 + H / 2, z);
+      houseGroup.add(lm, rm);
+      rafterPairs.push({ lm, rm });
+    }
+
+    const ridge = makeBeam([0.18, 0.18, L + 0.25], 0xf5c75f, 0xfde68a);
+    ridge.userData.target = new THREE.Vector3(0, 0.26 + H, 0);
+    houseGroup.add(ridge);
+
+    const shieldMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0 });
+    const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(3.1, 1), shieldMat);
+    shield.position.set(0, 1.3, 0);
+    world.add(shield);
+
+    const founderNodes = [];
+    const ringPts = [];
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const rx = Math.cos(ang) * 4.04;
+      const rz = Math.sin(ang) * 4.04;
+      ringPts.push(new THREE.Vector3(rx, 0.45, rz));
+      const n = new THREE.Mesh(
+        new THREE.SphereGeometry(0.21, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 0.9, transparent: true, opacity: 0 })
+      );
+      n.position.set(rx, 0.45, rz);
+      world.add(n);
+      founderNodes.push(n);
+    }
+    ringPts.push(ringPts[0].clone());
+    const ringLinesMat = new THREE.LineBasicMaterial({ color: 0xf5c75f, transparent: true, opacity: 0 });
+    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts), ringLinesMat));
+
+    const bgEls = [0, 1, 2, 3].map((i) => document.getElementById(`bg-${i}`));
+    const stepEl = document.getElementById("hud-step");
+    const kickerEl = document.getElementById("card-kicker");
+    const headlineEl = document.getElementById("card-headline");
+    const tagsEl = document.getElementById("card-tags");
+    const fillEl = document.getElementById("progress-fill");
+    const cardEl = document.getElementById("bottom-card");
+
+    let lastIdx = -1;
+
+    function dropPart(m, p, h = 3.5) {
+      const e = easeOutCubic(p);
+      m.visible = e > 0.01;
+      m.material.opacity = e;
+      m.position.set(m.userData.target.x, m.userData.target.y + (1 - e) * h, m.userData.target.z);
+      if (m.children[0]) m.children[0].material.opacity = 0.7 * e;
+    }
+
+    window.seekToTime = function seekToTime(t) {
+      const scenes = manifest.scenes;
+      let sIdx = scenes.length - 1;
+      for (let i = 0; i < scenes.length; i++) {
+        if (t <= scenes[i].start_sec + scenes[i].duration_sec || i === scenes.length - 1) {
+          sIdx = i;
+          break;
+        }
+      }
+      const sc = scenes[sIdx];
+      const sProg = clamp01((t - sc.start_sec) / sc.duration_sec);
+      const fadeSec = manifest.fade_duration || 0.35;
+
+      bgEls.forEach((el, idx) => {
+        if (idx === sIdx) {
+          el.style.opacity = idx === 0 ? 1 : clamp01((t - sc.start_sec) / fadeSec);
+          el.style.transform = `scale(${1 + 0.05 * sProg})`;
+        } else if (idx === sIdx - 1 && t - sc.start_sec < fadeSec) {
+          el.style.opacity = 1 - clamp01((t - sc.start_sec) / fadeSec);
+        } else {
+          el.style.opacity = 0;
+        }
+      });
+
+      if (sIdx !== lastIdx) {
+        lastIdx = sIdx;
+        const cp = SHORTS_COPY[sIdx];
+        stepEl.textContent = cp.pill;
+        kickerEl.textContent = cp.kicker;
+        headlineEl.textContent = cp.headline;
+        tagsEl.innerHTML = cp.tags
+          .map((it) => `<div class="tag-row ${it.tone}"><div class="tag-pill">${it.tag}</div><div class="tag-text">${it.text}</div></div>`)
+          .join("");
+      }
+      fillEl.style.width = `${clamp01(t / totalDur) * 100}%`;
+      const enter = easeOutCubic(clamp01(sProg / 0.16));
+      cardEl.style.opacity = enter;
+      cardEl.style.transform = `translateY(${(1 - enter) * 20}px)`;
+
+      // Vertical cinematic camera orbit
+      const camAng = lerp(-0.5, 1.85, t / totalDur);
+      const camDist = lerp(9.4, 8.6, t / totalDur);
+      const camY = lerp(2.5, 4.6, clamp01(t / totalDur));
+      camera.position.set(Math.sin(camAng) * camDist, camY, Math.cos(camAng) * camDist);
+      camera.lookAt(0, -0.35, 0);
+
+      const t1 = scenes[1].start_sec;
+      const t2 = scenes[2].start_sec;
+      const t3 = scenes[3].start_sec;
+
+      const towerVis = 1 - clamp01((t - (t1 - 0.8)) / 1.4);
+      const crack = clamp01((t - 2.0) / 5.5);
+      towerGroup.visible = towerVis > 0.01;
+      towerBlocks.forEach((b, bi) => {
+        const ex = easeOutCubic(crack);
+        b.position.set(b.userData.dir.x * ex * 1.6, b.userData.baseY + b.userData.dir.y * ex * 1.4, b.userData.dir.z * ex * 1.6);
+        b.rotation.set(ex * 0.7 * bi, ex * 0.5, 0);
+        b.material.opacity = towerVis * (1 - ex * 0.8);
+      });
+
+      baseParts.forEach((b, i) => dropPart(b, (t - (t1 - 0.3 + i * 0.6)) / 1.5, 3.2));
+      floorParts.forEach((f, i) => dropPart(f, (t - (t1 + 2.0 + i * 0.35)) / 1.2, 2.8));
+      rafterPairs.forEach((p, i) => {
+        dropPart(p.lm, (t - (t2 - 1.5 + i * 0.65)) / 1.4, 3.8);
+        dropPart(p.rm, (t - (t2 - 1.5 + i * 0.65)) / 1.4, 3.8);
+      });
+      dropPart(ridge, (t - (t2 + 3.0)) / 1.6, 4.0);
+
+      const shieldRise = clamp01((t - t2) / 2.2) * (1 - clamp01((t - t3) / 2.0) * 0.6);
+      shield.visible = shieldRise > 0.02;
+      shieldMat.opacity = 0.25 * shieldRise;
+      shield.rotation.y = t * 0.35;
+
+      founderNodes.forEach((n, ni) => {
+        const a = easeOutCubic((t - (t3 - 2.0 + ni * 0.55)) / 0.9);
+        n.visible = a > 0.01;
+        n.material.opacity = a;
+        n.scale.setScalar(a * (1 + 0.16 * Math.sin(t * 4 + ni)));
+      });
+      ringLinesMat.opacity = 0.78 * easeOutCubic((t - t3) / 2.0);
+
+      renderer.render(scene, camera);
+    };
+
+    window.seekToTime(0);
+    window.__STAGE_READY__ = true;
+    window.__TOTAL_DURATION__ = totalDur;
+  </script>
+</body>
+</html>

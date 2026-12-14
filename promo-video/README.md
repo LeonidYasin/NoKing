@@ -14,3 +14,5 @@
    - `05`: пролёт камеры и подтверждение `Lean 4.36.0` (`0 P0 / 0 P1`) + протокол `NoKing`;
    - `06`: кольцо первых `12` сооснователей и приглашение в репозиторий.
 4. **Облачный рендер (`.github/workflows/render-charter-video.yml` + `render_ci.mjs`):** покадровая WebGL-съёмка (`Playwright` + Chromium SwiftShader) в `1920x1080 @ 30fps`, сборка MP4 + генерация контакт-листа `3x3` (`contact_sheet.jpg`) и публикация в релиз [`charter-v1.0-video`](https://github.com/LeonidYasin/NoKing/releases/tag/charter-v1.0-video).
+5. **Обложка и публикация (`make_thumbnail.py` + `upload_youtube.py`):** генерация превью `1280×720` и загрузка длинного `1080p` видео или вертикального Shorts на YouTube с описанием и таймкодами.
+6. **Вертикальный YouTube Shorts (`shorts/` + `.github/workflows/render-charter-shorts.yml`):** 33-секундный вертикальный `1080×1920` ролик с безопасными отступами (`≥ 140px` сверху, `≥ 250px` снизу) и той же живой Three.js 3D-сборкой.

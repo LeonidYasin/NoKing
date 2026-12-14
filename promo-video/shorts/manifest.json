@@ -1,0 +1,40 @@
+{
+  "fade_duration": 0.35,
+  "voice": "TeraTTS Teacher (ru_m5)",
+  "scenes": [
+    {
+      "id": "short1_hook",
+      "title": "Как умирает любое сообщество",
+      "start_sec": 0.0,
+      "duration_sec": 8.54,
+      "voice_start_sec": 0.35,
+      "speech_duration_sec": 7.637
+    },
+    {
+      "id": "short2_math",
+      "title": "Устав проверили в Lean 4",
+      "start_sec": 8.19,
+      "duration_sec": 8.61,
+      "voice_start_sec": 8.44,
+      "speech_duration_sec": 7.81
+    },
+    {
+      "id": "short3_shields",
+      "title": "8 встроенных защит",
+      "start_sec": 16.45,
+      "duration_sec": 8.57,
+      "voice_start_sec": 16.7,
+      "speech_duration_sec": 7.773
+    },
+    {
+      "id": "short4_cta",
+      "title": "Ищем 12 сооснователей",
+      "start_sec": 24.67,
+      "duration_sec": 8.47,
+      "voice_start_sec": 24.92,
+      "speech_duration_sec": 7.318
+    }
+  ],
+  "total_duration_sec": 33.14,
+  "master_m4a": "audio/shorts_mix.m4a"
+}
