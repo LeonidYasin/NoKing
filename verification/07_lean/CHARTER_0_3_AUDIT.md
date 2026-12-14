@@ -1,6 +1,6 @@
 # Формальный аудит «Хартии сообщества v0.3» и правки к v0.4
 
-> Связанный формальный модуль: [`Charter03Verification.lean`](Charter03Verification.lean) (проверено `Lean 4.36.0`, `0` ошибок, `0` `sorry`).
+> Исходный текст: [`CHARTER_0_3.md`](../../docs/constitution/CHARTER_0_3.md) · Формальный модуль: [`Charter03Verification.lean`](Charter03Verification.lean) (проверено `Lean 4.36.0`, `0` ошибок, `0` `sorry`).
 
 ## 1. Найденные тупики в v0.3 и их исправления для v0.4
 
